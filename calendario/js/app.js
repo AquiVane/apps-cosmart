@@ -832,20 +832,6 @@ function renderSection(sec) {
   else if (sec === 'cuentas') { renderCuentas(content); }
   else if (sec === 'dashboard') { renderDashboard(content); setTimeout(refreshIcons, 50); }
   else if (sec === 'contenidos') {
-    if (user.role !== 'client') {
-      const dupBtn = document.createElement('button');
-      dupBtn.className = 'btn btn-secondary';
-      dupBtn.textContent = '🧹 Duplicados';
-      dupBtn.title = 'Buscar contenidos cargados dos veces con el mismo título';
-      dupBtn.onclick = () => abrirDuplicadosContenidoModal();
-      actions.appendChild(dupBtn);
-      const quickBtn = document.createElement('button');
-      quickBtn.className = 'btn btn-secondary';
-      quickBtn.textContent = '⚡ Actualizar estado/notas';
-      quickBtn.title = 'Subí un Excel simple (Título + Estado/Notas/Comentario) para actualizar contenidos ya cargados sin tocar el resto de los campos';
-      quickBtn.onclick = () => openQuickUpdateModal();
-      actions.appendChild(quickBtn);
-    }
     const btn = document.createElement('button');
     btn.className = 'btn btn-primary btn-rojo';
     btn.textContent = '+ Nuevo contenido';
@@ -853,7 +839,6 @@ function renderSection(sec) {
     actions.appendChild(btn);
     compactarAccionesMobile(actions);
     renderContenidos(content);
-    content.insertBefore(crearBarraExcel(), content.firstChild);
     setTimeout(refreshIcons, 50);
   }
   else if (sec === 'guiones') {
@@ -1902,17 +1887,164 @@ function syncBloqueSel() {
   if (sel) sel.value = CONT_BLOQUES.some(b => b[0] === activeContTab) ? activeContTab : 'banco';
 }
 
+// ── Barra de Contenidos (igual que el Hub): Buscar + Filtros (ícono) y Excel junto al desplegable ──
+let _contBusqueda = '';
+let _filtroEstado = 'todos';
+let _filtroUbicacion = 'todas';
+const CONT_UBICACIONES_BASE = ['Feed', 'Story', 'Reel'];
+const _normBusq = t => String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const _ubicDe = c => [].concat(c.ubicacion || []).map(u => String(u).trim()).filter(Boolean);
+function matchBusquedaCont(c) {
+  const q = _normBusq(_contBusqueda).trim();
+  if (!q) return true;
+  const txt = _normBusq([c.titulo, c.copy, c.notas, c.estado, c.formato, c.eje, c.tipo, c.objetivo, c.fechaPub, (c.plataformas || []).join(' '), _ubicDe(c).join(' ')].join(' '));
+  return q.split(/\s+/).every(w => txt.includes(w));
+}
+function ubicacionesDisponibles() {
+  const vistas = new Map();
+  [...CONT_UBICACIONES_BASE, ...STATE.contenidos.flatMap(_ubicDe)].forEach(u => { if (!vistas.has(u.toLowerCase())) vistas.set(u.toLowerCase(), u); });
+  return [...vistas.values()];
+}
+function matchFiltrosCont(c) {
+  if (!matchBusquedaCont(c)) return false;
+  if (_bancoFiltroPlataforma !== 'todas' && !(c.plataformas || []).includes(_bancoFiltroPlataforma)) return false;
+  if (_filtroEstado !== 'todos' && c.estado !== _filtroEstado) return false;
+  if (_filtroUbicacion !== 'todas' && !_ubicDe(c).some(u => u.toLowerCase() === _filtroUbicacion.toLowerCase())) return false;
+  if (_filtroClase === 'sin' ? !!c.clase : (_filtroClase !== 'todas' && c.clase !== _filtroClase)) return false;
+  if (_bancoFiltroFechaDesde && !(c.fechaPub && c.fechaPub >= _bancoFiltroFechaDesde)) return false;
+  if (_bancoFiltroFechaHasta && !(c.fechaPub && c.fechaPub <= _bancoFiltroFechaHasta)) return false;
+  return true;
+}
+function contFiltrosActivos() {
+  return [_bancoFiltroPlataforma !== 'todas', _filtroEstado !== 'todos', _filtroUbicacion !== 'todas', _filtroClase !== 'todas', !!_bancoFiltroFechaDesde, !!_bancoFiltroFechaHasta].filter(Boolean).length;
+}
+function contResultados() { return STATE.contenidos.filter(c => !c.archivado).filter(matchPautaFilter).filter(matchFiltrosCont).length; }
+function actualizarBotonFiltrosCont() {
+  const btn = document.getElementById('cont-filtros-btn');
+  if (!btn) return;
+  const n = contFiltrosActivos();
+  const nEl = btn.querySelector('.cont-filtros-n'); if (nEl) nEl.textContent = n || '';
+  btn.classList.toggle('con-filtros', !!n);
+}
+function cerrarFiltrosCont() {
+  const o = document.getElementById('filtros-cont-overlay');
+  if (!o) return;
+  o.classList.remove('abierto');
+  setTimeout(() => o.remove(), 220);
+  document.removeEventListener('keydown', _filtrosEsc);
+}
+function _filtrosEsc(e) { if (e.key === 'Escape') cerrarFiltrosCont(); }
+function abrirFiltrosCont() {
+  document.getElementById('filtros-cont-overlay')?.remove();
+  const o = document.createElement('div');
+  o.id = 'filtros-cont-overlay';
+  o.className = 'filtros-overlay';
+  const opt = (v, l, sel) => `<option value="${v}" ${sel ? 'selected' : ''}>${l}</option>`;
+  o.innerHTML = `
+    <aside class="filtros-drawer" role="dialog" aria-label="Filtros">
+      <div class="filtros-head"><strong>Filtros</strong><button type="button" class="filtros-x" id="f-cerrar" aria-label="Cerrar">×</button></div>
+      <div class="filtros-body">
+        ${activeContTab === 'banco' ? `<div class="filtros-campo"><label for="f-orden">Orden</label>
+          <select id="f-orden" class="form-control">${opt('desc', 'Nuevos primero', _bancoOrden === 'desc')}${opt('asc', 'Antiguos primero', _bancoOrden === 'asc')}</select></div>` : ''}
+        <div class="filtros-campo"><label for="f-plat">Plataforma</label>
+          <select id="f-plat" class="form-control">${opt('todas', 'Todas las plataformas', _bancoFiltroPlataforma === 'todas')}${BANCO_PLATAFORMAS.map(p => opt(p, p, _bancoFiltroPlataforma === p)).join('')}</select></div>
+        <div class="filtros-campo"><label for="f-estado">Estado</label>
+          <select id="f-estado" class="form-control">${opt('todos', 'Todos los estados', _filtroEstado === 'todos')}${ESTADOS_CONT.map(s => opt(s, s, _filtroEstado === s)).join('')}</select></div>
+        <div class="filtros-campo"><label for="f-clase">Remix / contenido original</label>
+          <select id="f-clase" class="form-control">${opt('todas', 'Todos', _filtroClase === 'todas')}${opt('Contenido original', 'Contenido original', _filtroClase === 'Contenido original')}${opt('Remix', 'Remix', _filtroClase === 'Remix')}${opt('sin', 'Sin definir', _filtroClase === 'sin')}</select></div>
+        <div class="filtros-campo"><label for="f-ubic">Ubicación</label>
+          <select id="f-ubic" class="form-control">${opt('todas', 'Todas las ubicaciones', _filtroUbicacion === 'todas')}${ubicacionesDisponibles().map(u => opt(u, u, _filtroUbicacion.toLowerCase() === u.toLowerCase())).join('')}</select></div>
+        <div class="filtros-campo"><label>Fecha de publicación</label>
+          <div class="filtros-fechas"><span>Desde</span><input type="date" id="f-desde" class="form-control" value="${_bancoFiltroFechaDesde}"><span>Hasta</span><input type="date" id="f-hasta" class="form-control" value="${_bancoFiltroFechaHasta}"></div></div>
+      </div>
+      <div class="filtros-foot">
+        <button type="button" class="btn btn-secondary" id="f-limpiar">Limpiar filtros</button>
+        <button type="button" class="btn btn-primary" id="f-ver">Ver resultados (${contResultados()})</button>
+      </div>
+    </aside>`;
+  document.body.appendChild(o);
+  requestAnimationFrame(() => o.classList.add('abierto'));
+  document.addEventListener('keydown', _filtrosEsc);
+  const refrescar = () => { renderContTab(activeContTab); actualizarBotonFiltrosCont(); document.getElementById('f-ver').textContent = `Ver resultados (${contResultados()})`; };
+  o.addEventListener('click', e => { if (e.target === o) cerrarFiltrosCont(); });
+  document.getElementById('f-cerrar').onclick = cerrarFiltrosCont;
+  document.getElementById('f-ver').onclick = cerrarFiltrosCont;
+  const fOrden = document.getElementById('f-orden'); if (fOrden) fOrden.onchange = e => { cambiarBancoOrden(e.target.value); document.getElementById('f-ver').textContent = `Ver resultados (${contResultados()})`; };
+  document.getElementById('f-plat').onchange = e => { _bancoFiltroPlataforma = e.target.value; refrescar(); };
+  document.getElementById('f-estado').onchange = e => { _filtroEstado = e.target.value; refrescar(); };
+  document.getElementById('f-ubic').onchange = e => { _filtroUbicacion = e.target.value; refrescar(); };
+  document.getElementById('f-clase').onchange = e => { _filtroClase = e.target.value; refrescar(); };
+  document.getElementById('f-desde').onchange = e => { _bancoFiltroFechaDesde = e.target.value; refrescar(); };
+  document.getElementById('f-hasta').onchange = e => { _bancoFiltroFechaHasta = e.target.value; refrescar(); };
+  document.getElementById('f-limpiar').onclick = () => {
+    _bancoFiltroPlataforma = 'todas'; _filtroEstado = 'todos'; _filtroUbicacion = 'todas'; _filtroClase = 'todas'; _bancoFiltroFechaDesde = ''; _bancoFiltroFechaHasta = '';
+    ['f-plat', 'f-ubic'].forEach(i => { document.getElementById(i).value = 'todas'; });
+    document.getElementById('f-estado').value = 'todos'; document.getElementById('f-clase').value = 'todas';
+    document.getElementById('f-desde').value = ''; document.getElementById('f-hasta').value = '';
+    refrescar();
+  };
+}
+
+// Menú desplegable de acciones (Excel)
+let _popAbierto = null;
+function cerrarPopAcciones() { if (_popAbierto) { _popAbierto.panel.remove(); _popAbierto = null; } }
+document.addEventListener('click', e => { if (_popAbierto && !(e.composedPath ? e.composedPath().includes(_popAbierto.panel) : _popAbierto.panel.contains(e.target)) && !(e.composedPath ? e.composedPath().includes(_popAbierto.boton) : _popAbierto.boton.contains(e.target))) cerrarPopAcciones(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarPopAcciones(); });
+window.addEventListener('resize', cerrarPopAcciones);
+function abrirPopAcciones(boton, panel) {
+  if (_popAbierto && _popAbierto.boton === boton) { cerrarPopAcciones(); return; }
+  cerrarPopAcciones();
+  panel.classList.add('pop-acciones');
+  document.body.appendChild(panel);
+  const r = boton.getBoundingClientRect();
+  const ancho = panel.offsetWidth;
+  panel.style.top = Math.round(r.bottom + 6) + 'px';
+  panel.style.left = Math.max(8, Math.min(r.right - ancho, window.innerWidth - ancho - 8)) + 'px';
+  _popAbierto = { boton, panel };
+}
+// Botón "Excel ▾" (va al lado del desplegable "Banco de contenidos")
+function crearBotonExcelCont() {
+  const excelBtn = document.createElement('button');
+  excelBtn.className = 'btn btn-secondary'; excelBtn.innerHTML = '📗 Excel ▾'; excelBtn.title = 'Plantilla, importar y exportar el calendario de contenidos';
+  excelBtn.setAttribute('aria-label', 'Excel: plantilla, importar y exportar');
+  excelBtn.onclick = e => {
+    e.stopPropagation();
+    const panel = document.createElement('div');
+    const item = (txt, fn, title) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pop-item'; b.textContent = txt; if (title) b.title = title; b.onclick = () => { cerrarPopAcciones(); fn(); }; return b; };
+    const plantilla = document.createElement('a');
+    plantilla.className = 'pop-item'; plantilla.href = 'plantillas/Plantilla_Calendario_Contenidos.xlsx'; plantilla.setAttribute('download', 'Plantilla_Calendario_Contenidos.xlsx');
+    plantilla.textContent = '📄 Descargar plantilla'; plantilla.title = 'Descargar la plantilla vacía para cargar tus contenidos'; plantilla.onclick = () => cerrarPopAcciones();
+    panel.append(plantilla,
+      item('📥 Importar desde Excel', () => openImportModal()),
+      item('📤 Exportar a Excel', () => exportarContenidosExcel(), 'Bajar tus contenidos a un Excel, con las mismas columnas que la plantilla'));
+    if (user.role !== 'client') {
+      panel.append(item('🧹 Buscar duplicados', () => abrirDuplicadosContenidoModal(), 'Buscar contenidos cargados dos veces con el mismo título'));
+      panel.append(item('⚡ Actualizar estado/notas', () => openQuickUpdateModal(), 'Subí un Excel simple (Título + Estado/Notas/Comentario) para actualizar contenidos ya cargados sin tocar el resto de los campos'));
+    }
+    abrirPopAcciones(excelBtn, panel);
+  };
+  return excelBtn;
+}
+
 function renderContenidos(container) {
+  const nFil = contFiltrosActivos();
   container.innerHTML = `
-    <div class="mb-16" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-      <div class="cont-selectores solo" id="cont-selectores">
+    <div class="cont-bar">
+      <div class="cont-selectores" id="cont-selectores">
         <select id="cont-bloque-sel" class="cont-sel-grande" aria-label="Sección de contenidos">
           ${CONT_BLOQUES.map(([k, l]) => `<option value="${k}" ${activeContTab === k ? 'selected' : ''}>${l}</option>`).join('')}
         </select>
       </div>
+      <div class="cont-bar-acciones">
+        <input type="search" id="cont-buscar" class="form-control cont-buscar" placeholder="🔎 Buscar contenido..." aria-label="Buscar contenido" autocomplete="off" value="${_contBusqueda.replace(/"/g, '&quot;')}">
+        <button type="button" class="btn btn-secondary cont-filtros-btn${nFil ? ' con-filtros' : ''}" id="cont-filtros-btn" aria-label="Filtros" title="Filtros"><i data-lucide="filter" style="width:17px;height:17px;"></i><span class="cont-filtros-n">${nFil || ''}</span></button>
+      </div>
     </div>
     <div id="cont-tab-body"></div>
   `;
+  { const _sel = document.getElementById('cont-selectores'); if (_sel) _sel.appendChild(crearBotonExcelCont()); }
+  document.getElementById('cont-filtros-btn').addEventListener('click', abrirFiltrosCont);
+  document.getElementById('cont-buscar').addEventListener('input', e => { _contBusqueda = e.target.value; renderContTab(activeContTab); });
 
   document.getElementById('cont-bloque-sel').addEventListener('change', e => {
     activeContTab = e.target.value;
@@ -2073,11 +2205,7 @@ function ejemploContenidoHtml() {
 }
 
 function renderBancoContenidos(container) {
-  const activos = STATE.contenidos.filter(c => !c.archivado).filter(matchPautaFilter)
-    .filter(c => _bancoFiltroPlataforma === 'todas' || (c.plataformas || []).includes(_bancoFiltroPlataforma))
-    .filter(c => !_bancoFiltroFechaDesde || (c.fechaPub && c.fechaPub >= _bancoFiltroFechaDesde))
-    .filter(c => !_bancoFiltroFechaHasta || (c.fechaPub && c.fechaPub <= _bancoFiltroFechaHasta))
-    .filter(c => _filtroClase === 'todas' || (_filtroClase === 'sin' ? !c.clase : c.clase === _filtroClase));
+  const activos = STATE.contenidos.filter(c => !c.archivado).filter(matchPautaFilter).filter(matchFiltrosCont);
   const archivados = STATE.contenidos.filter(c => c.archivado);
   const dir = _bancoOrden === 'desc' ? -1 : 1;
   const all = [...activos].sort((a, b) => {
@@ -2119,32 +2247,12 @@ function renderBancoContenidos(container) {
   }).join('');
 
   const hayAlgunContenido = STATE.contenidos.some(c => !c.archivado);
-  const hayFiltroActivo = _bancoFiltroPlataforma !== 'todas' || _bancoFiltroFechaDesde || _bancoFiltroFechaHasta || _filtroClase !== 'todas';
+  const hayFiltroActivo = contFiltrosActivos() > 0;
 
   const filtrosHtml = `
-    <div class="banco-filtros" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;">
-      <select id="banco-filtro-plataforma" class="form-control" style="width:auto;font-size:12px;padding:5px 8px;" onchange="cambiarBancoFiltroPlataforma(this.value)">
-        <option value="todas">Todas las plataformas</option>
-        ${BANCO_PLATAFORMAS.map(p => `<option value="${p}" ${_bancoFiltroPlataforma === p ? 'selected' : ''}>${p}</option>`).join('')}
-      </select>
-      <select id="banco-filtro-clase" class="form-control" style="width:auto;font-size:12px;padding:5px 8px;" onchange="cambiarBancoFiltroClase(this.value)" aria-label="Remix o contenido original">
-        <option value="todas" ${_filtroClase === 'todas' ? 'selected' : ''}>Remix y originales</option>
-        <option value="Contenido original" ${_filtroClase === 'Contenido original' ? 'selected' : ''}>Contenido original</option>
-        <option value="Remix" ${_filtroClase === 'Remix' ? 'selected' : ''}>Remix</option>
-        <option value="sin" ${_filtroClase === 'sin' ? 'selected' : ''}>Sin definir</option>
-      </select>
-      <select id="banco-orden" class="form-control" style="width:auto;font-size:12px;padding:5px 8px;" onchange="cambiarBancoOrden(this.value)" aria-label="Orden por fecha">
-        <option value="asc" ${_bancoOrden === 'asc' ? 'selected' : ''}>Más antiguos primero</option>
-        <option value="desc" ${_bancoOrden === 'desc' ? 'selected' : ''}>Más nuevos primero</option>
-      </select>
-      <div class="banco-fechas">
-      <label style="font-size:12px;color:var(--text-muted);">Desde</label>
-      <input type="date" id="banco-filtro-desde" class="form-control" style="width:auto;font-size:12px;padding:5px 8px;" value="${_bancoFiltroFechaDesde}" onchange="cambiarBancoFiltroFecha('desde', this.value)">
-      <label style="font-size:12px;color:var(--text-muted);">Hasta</label>
-      <input type="date" id="banco-filtro-hasta" class="form-control" style="width:auto;font-size:12px;padding:5px 8px;" value="${_bancoFiltroFechaHasta}" onchange="cambiarBancoFiltroFecha('hasta', this.value)">
-      </div>
-      ${hayFiltroActivo ? `<button class="btn btn-secondary btn-sm" onclick="limpiarBancoFiltros()">✕ Limpiar filtros</button>` : ''}
-      <span style="font-size:12px;color:var(--text-muted);${hayFiltroActivo ? '' : 'margin-left:auto;'}">${all.length} contenido${all.length !== 1 ? 's' : ''}</span>
+    <div class="banco-resumen">
+      <span>${all.length} contenido${all.length !== 1 ? 's' : ''}</span>
+      ${hayFiltroActivo ? `<button type="button" class="btn btn-secondary btn-sm" onclick="limpiarBancoFiltros()">✕ Limpiar filtros</button>` : ''}
     </div>`;
 
   container.innerHTML = `
@@ -2172,11 +2280,13 @@ window.cambiarBancoFiltroFecha = function(cual, val) {
 };
 
 window.limpiarBancoFiltros = function() {
+  _filtroEstado = 'todos'; _filtroUbicacion = 'todas';
   _bancoFiltroPlataforma = 'todas';
   _bancoFiltroFechaDesde = '';
   _bancoFiltroFechaHasta = '';
   _filtroClase = 'todas';
   renderContTab('banco');
+  actualizarBotonFiltrosCont();
 };
 
 window.bancoUpdateFecha = async function(id, fecha) {

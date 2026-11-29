@@ -78,3 +78,6 @@ Aprobados por Vaneh (18/10): aviso de prueba, planes, mensaje al terminar la pru
 
 ## 27/11 — Estados de contenido nuevos
 Portado desde el Hub: `calendario/js/estados.js` (video vs imagen, Reel/Story = ubicación, Carrusel = formato, Reel tilda Video). Detalle en HANDOFF de `AquiVane/hub`.
+
+## 29/11 — Calendario: barra de Contenidos igual que el Hub
+Buscar + botón Filtros (solo ícono, con contador) en una línea; el panel Filtros (Orden, Plataforma, Estado, Remix/original, Ubicación, Fechas) reemplaza los filtros sueltos; botón "Excel ▾" (plantilla, importar, exportar; duplicados y actualizar estado solo para roles no-cliente) junto al desplegable "Banco de contenidos"; se sacó la barra vieja de 3 botones. Desplegables de sección y del formulario de Nuevo contenido menos altos. Sin "Asignado a" (esta app no tiene asignaciones).
