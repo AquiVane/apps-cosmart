@@ -1,6 +1,9 @@
 import { requireAuth, logoutUser, changePassword, obtenerCuenta, llamar } from './auth.js';
 import { invitarInstalar, abrirInstalar, puedeInstalar } from './instalar.js';
 import { acomodarUbicFormato, ESTADOS_CONT, ESTADOS_EN_CURSO, tipoPieza, tipoDe, estadosPara, normEstado, normContenidos, convertirEstado, estadoClase, estadoColor, opcionesEstado, aplicarEstadosSelect } from './estados.js?v=1';
+import { vistaPreviaHtml, MENSAJE_SIN_VISTA } from './vista-previa-drive.js?v=3';
+import { montarVistaPreviaHover } from './vista-previa-hover.js?v=2';
+montarVistaPreviaHover();
 import { montarPlay, detenerPlay, armarNarracionReporte, armarNarracionDashboard } from './play.js';
 import {
   getClientData, saveClientData, getContenidos, saveContenido, deleteContenido, saveContenidosBulk, updateContenidosBulk,
@@ -2126,7 +2129,7 @@ function bancoRowHtml(c) {
       </td>
       <td style="font-size:12px;">${Array.isArray(c.formato)?c.formato.join(', '):(c.formato||'')}</td>
       <td style="font-size:12px;">${c.eje||''}</td>
-      <td>${firstLink(c.linkDrive) ? `<a class="drive-link" href="${firstLink(c.linkDrive)}" target="_blank" onclick="event.stopPropagation()" title="${firstLink(c.linkDrive)}">↗</a>` : ''}</td>
+      <td>${firstLink(c.linkDrive) ? `<a class="drive-link" href="${firstLink(c.linkDrive)}" target="_blank" onclick="event.stopPropagation()" aria-label="Abrir la pieza terminada" data-vp="${escapeHtml(firstLink(c.linkDrive))}">↗</a>` : ''}</td>
       <td class="text-sm text-muted" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${c.notas||''}</td>
       <td onclick="event.stopPropagation()" style="white-space:nowrap;">
         ${c.estado === 'En revisión' ? `
@@ -3217,12 +3220,19 @@ function renderDriveLinks(type) {
   const arr = _linkArr(type);
   const container = _linkBox(type);
   container.innerHTML = arr.map((url, i) => `
-    <div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;">
+    <div class="dl-item"><div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;">
       <input type="url" class="form-control" value="${url}" placeholder="${type === 'idea' ? 'https://www.instagram.com/...' : 'https://drive.google.com/...'}" oninput="updateDriveLink('${type}',${i},this.value)" style="flex:1;">
       ${url ? `<a href="${url}" target="_blank" style="font-size:16px;color:var(--accent);white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-width:38px;min-height:38px;flex-shrink:0;" title="Abrir">↗</a>` : ''}
       <button type="button" onclick="removeDriveLink('${type}',${i})" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:16px;line-height:1;padding:0 2px;" title="Quitar">×</button>
-    </div>
+    </div>${type === 'idea' ? '' : `<div class="dl-vp" id="dl-vp-${type}-${i}">${vistaPreviaHtml(url)}</div>`}</div>
   `).join('');
+}
+// Vista previa (primer cuadro / imagen / carpeta de carrusel) de cada link de Drive; se actualiza al pegar o editar sin rearmar los campos.
+let _vpTimer = {};
+function refrescarVistaPrevia(type, idx, val) {
+  if (type === 'idea') return;
+  clearTimeout(_vpTimer[type + idx]);
+  _vpTimer[type + idx] = setTimeout(() => { const el = document.getElementById(`dl-vp-${type}-${idx}`); if (el) el.innerHTML = vistaPreviaHtml(val); }, 450);
 }
 
 window.addDriveLink = function(type) {
@@ -3232,6 +3242,7 @@ window.addDriveLink = function(type) {
 window.updateDriveLink = function(type, idx, val) {
   _linkArr(type)[idx] = val;
   renderDriveLinkOpen(type, idx, val);
+  refrescarVistaPrevia(type, idx, val);
 };
 window.removeDriveLink = function(type, idx) {
   _linkArr(type).splice(idx, 1);
@@ -6926,6 +6937,7 @@ function _renderInstruccionesViejo(container) {
         { icon:'map-pin', title:'Google Drive', color:'#ec4899', items:[
           'Usamos Google Drive para almacenar las piezas gráficas y videos.',
           '<strong>Pieza terminada:</strong> el archivo listo para publicar (podés agregar múltiples links).',
+          '<strong>Vista previa de las piezas:</strong> debajo de cada link de <em>Material de referencia / bruto</em> (Instagram o Drive) y de <em>Pieza terminada</em> (Drive) se ve la pieza: el primer cuadro del video, la imagen o la grilla de una carpeta (carrusel). En el Banco de contenidos, pasá el mouse por la flechita ↗ de la columna Drive para verla sin abrir el link. Para que Drive la muestre, el archivo tiene que estar compartido como "Cualquiera con el enlace" (o abrirse con una cuenta de Google con acceso); un reel de Instagram se ve solo si la cuenta es pública. En el celular la flechita abre el link.',
           '<strong>Material de referencia:</strong> fotos brutas, referencias, brief visual.',
           'Para linkear: abrí el archivo en Drive → botón derecho → "Copiar link" → pegalo en el campo.',
         ]},
