@@ -3485,7 +3485,19 @@ function aplicarModoClase() {
   // En celular las opciones avanzadas están plegadas: con Remix se abren solas para que la lista de remix se vea.
   if (esRemix) { const adv = document.getElementById('cont-advanced'); if (adv && !adv.classList.contains('open')) window.toggleContAdvanced?.(); }
 }
-document.getElementById('cf-clase')?.addEventListener('change', aplicarModoClase);
+// Al pasar un contenido a Remix, los links de «Material de referencia / bruto» (que en Remix no se muestra) se TRASLADAN a la lista de remix: un remix por link,
+// sin repetir los que ya están. El material bruto no se borra. 24/12/2026, pedido de Vaneh.
+function traspasarMaterialARemix() {
+  const yaEstan = new Set((_remixes || []).map(r => String(r.link || '').trim()).filter(Boolean));
+  let n = 0;
+  (_refLinks || []).map(u => String(u || '').trim()).filter(Boolean).forEach(u => {
+    if (yaEstan.has(u)) return; yaEstan.add(u);
+    _remixes.push({ id: 'rx' + Date.now().toString(36) + n++, fecha: '', link: u, estado: 'Idea' });
+  });
+  if (n) renderRemixes();
+  return n;
+}
+document.getElementById('cf-clase')?.addEventListener('change', () => { aplicarModoClase(); if (document.getElementById('cf-clase')?.value === 'Remix') traspasarMaterialARemix(); });
 
 // Dimensión: desplegable de selección múltiple (muestra lo elegido) + campos largos (copy, texto, guion, prompt, sugerencia) contraídos por defecto.
 function actualizarDimResumen() {
@@ -3579,6 +3591,7 @@ window.openContenidoModal = function(defaults = {}) {
   // Remix
   _remixes = Array.isArray(c.remixes) ? c.remixes.map(r => ({ ...r, estado: remixEstadoDe(r) })) : [];
   renderRemixes();
+  if (c.clase === 'Remix') traspasarMaterialARemix();
 
   // Images
   _imgList = Array.isArray(c.imagenes) ? [...c.imagenes] : [];
