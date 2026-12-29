@@ -84,3 +84,6 @@ Buscar + botón Filtros (solo ícono, con contador) en una línea; el panel Filt
 
 ## 29/12/2026 — Banco de contenidos: columna «Ubicación» (rama `claude/banco-ubicacion-columna`)
 - Misma regla de Vaneh que en el Hub (se sacan «Formato» y «Eje» de la tabla del banco y se suma «Ubicación»; el filtro ya existía). `calendario/js/app.js?v=22`. Sin merge todavía.
+
+## 29/12/2026 — Plataforma abreviada en el banco (rama `claude/plataforma-abreviada`)
+- Igual que el Hub: la tabla del banco muestra solo la sigla de color. calendario app.js?v=24.
