@@ -1,4 +1,5 @@
 import { WORKER_URL, DEMO_MODE } from './firebase.js';
+import { asegurarNumerosContenidos } from './numeracion-contenidos.js?v=1';
 import { getCurrentUser, getSessionToken, llamar, logoutUser } from './auth.js';
 
 // ── Worker API helper ─────────────────────────────────────────
@@ -12,6 +13,7 @@ import { getCurrentUser, getSessionToken, llamar, logoutUser } from './auth.js';
 // notificaciones...) se resuelve vacío, sin red.
 const RUTA_DATOS = /^\/data\/[^/]+\/([a-z0-9-]+)$/;
 async function api(method, path, body = null) {
+  if (method === 'POST' && Array.isArray(body) && /^\/data\/(?!_personal\/)[^/]+\/contenidos$/.test(path)) asegurarNumerosContenidos(body);   // todo contenido que se guarda lleva su número
   const m = path.match(RUTA_DATOS);
   if (!m) return method === 'GET' ? [] : { ok: true };
   try {
