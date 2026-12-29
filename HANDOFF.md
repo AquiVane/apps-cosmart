@@ -95,3 +95,4 @@ Buscar + botón Filtros (solo ícono, con contador) en una línea; el panel Filt
 
 ## 29/12/2026 — Banco: Título más angosto, Notas más ancha, encabezados alineados (rama `claude/banco-columnas-ancho`)
 - Portado del Hub. calendario app.js/style.css?v=27.
+- 29/12: siglas de plataforma del mismo ancho (32 px). style.css?v=28.
