@@ -92,3 +92,6 @@ Buscar + botón Filtros (solo ícono, con contador) en una línea; el panel Filt
 
 ## 29/12/2026 — Banco: PL, plataformas apiladas y filtros desde el encabezado (rama `claude/filtros-columnas-banco`)
 - Portado del Hub (misma lógica y mismas variables que el panel de filtros). calendario app.js?v=25 / style.css?v=25. Solo revisión de sintaxis; falta probar en el navegador con una sesión real de la app.
+
+## 29/12/2026 — Banco: Título más angosto, Notas más ancha, encabezados alineados (rama `claude/banco-columnas-ancho`)
+- Portado del Hub. calendario app.js/style.css?v=27.
