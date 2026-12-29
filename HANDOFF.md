@@ -81,3 +81,6 @@ Portado desde el Hub: `calendario/js/estados.js` (video vs imagen, Reel/Story = 
 
 ## 29/11 — Calendario: barra de Contenidos igual que el Hub
 Buscar + botón Filtros (solo ícono, con contador) en una línea; el panel Filtros (Orden, Plataforma, Estado, Remix/original, Ubicación, Fechas) reemplaza los filtros sueltos; botón "Excel ▾" (plantilla, importar, exportar; duplicados y actualizar estado solo para roles no-cliente) junto al desplegable "Banco de contenidos"; se sacó la barra vieja de 3 botones. Desplegables de sección y del formulario de Nuevo contenido menos altos. Sin "Asignado a" (esta app no tiene asignaciones).
+
+## 29/12/2026 — Banco de contenidos: columna «Ubicación» (rama `claude/banco-ubicacion-columna`)
+- Misma regla de Vaneh que en el Hub (se sacan «Formato» y «Eje» de la tabla del banco y se suma «Ubicación»; el filtro ya existía). `calendario/js/app.js?v=22`. Sin merge todavía.
