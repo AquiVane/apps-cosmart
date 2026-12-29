@@ -87,3 +87,5 @@ Buscar + botón Filtros (solo ícono, con contador) en una línea; el panel Filt
 
 ## 29/12/2026 — Plataforma abreviada en el banco (rama `claude/plataforma-abreviada`)
 - Igual que el Hub: la tabla del banco muestra solo la sigla de color. calendario app.js?v=24.
+## 29/12/2026 — Número de contenido (rama `claude/numero-contenido`)
+- Portado del Hub: `calendario/js/numeracion-contenidos.js`, columna «N°» antes del título del banco (las dos tablas), numeración al leer y al guardar. calendario app.js?v=23 / style.css?v=23. Detalle en el HANDOFF del Hub.
