@@ -84,3 +84,6 @@ Buscar + botón Filtros (solo ícono, con contador) en una línea; el panel Filt
 
 ## 29/12/2026 — Banco de contenidos: columna «Ubicación» (rama `claude/banco-ubicacion-columna`)
 - Misma regla de Vaneh que en el Hub (se sacan «Formato» y «Eje» de la tabla del banco y se suma «Ubicación»; el filtro ya existía). `calendario/js/app.js?v=22`. Sin merge todavía.
+
+## 29/12/2026 — Número de contenido (rama `claude/numero-contenido`)
+- Portado del Hub: `calendario/js/numeracion-contenidos.js`, columna «N°» antes del título del banco (las dos tablas), numeración al leer y al guardar. calendario app.js?v=23 / style.css?v=23. Detalle en el HANDOFF del Hub.
