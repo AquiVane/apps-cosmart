@@ -81,3 +81,20 @@ Portado desde el Hub: `calendario/js/estados.js` (video vs imagen, Reel/Story = 
 
 ## 29/11 — Calendario: barra de Contenidos igual que el Hub
 Buscar + botón Filtros (solo ícono, con contador) en una línea; el panel Filtros (Orden, Plataforma, Estado, Remix/original, Ubicación, Fechas) reemplaza los filtros sueltos; botón "Excel ▾" (plantilla, importar, exportar; duplicados y actualizar estado solo para roles no-cliente) junto al desplegable "Banco de contenidos"; se sacó la barra vieja de 3 botones. Desplegables de sección y del formulario de Nuevo contenido menos altos. Sin "Asignado a" (esta app no tiene asignaciones).
+
+## 29/12/2026 — Banco de contenidos: columna «Ubicación» (rama `claude/banco-ubicacion-columna`)
+- Misma regla de Vaneh que en el Hub (se sacan «Formato» y «Eje» de la tabla del banco y se suma «Ubicación»; el filtro ya existía). `calendario/js/app.js?v=22`. Sin merge todavía.
+
+## 29/12/2026 — Plataforma abreviada en el banco (rama `claude/plataforma-abreviada`)
+- Igual que el Hub: la tabla del banco muestra solo la sigla de color. calendario app.js?v=24.
+## 29/12/2026 — Número de contenido (rama `claude/numero-contenido`)
+- Portado del Hub: `calendario/js/numeracion-contenidos.js`, columna «N°» antes del título del banco (las dos tablas), numeración al leer y al guardar. calendario app.js?v=23 / style.css?v=23. Detalle en el HANDOFF del Hub.
+
+## 29/12/2026 — Banco: PL, plataformas apiladas y filtros desde el encabezado (rama `claude/filtros-columnas-banco`)
+- Portado del Hub (misma lógica y mismas variables que el panel de filtros). calendario app.js?v=25 / style.css?v=25. Solo revisión de sintaxis; falta probar en el navegador con una sesión real de la app.
+
+## 29/12/2026 — Banco: Título más angosto, Notas más ancha, encabezados alineados (rama `claude/banco-columnas-ancho`)
+- Portado del Hub. calendario app.js/style.css?v=27.
+- 29/12: siglas de plataforma del mismo ancho (32 px). style.css?v=28.
+## 29/12/2026 — Banco: ✓/✗ de aprobar siempre a la vista (rama `claude/aprobar-cliente`)
+- Portado del Hub (columna «Aprobar» fija a la derecha, sin degradé encima). calendario app.js/style.css?v=26. Detalle en el HANDOFF del Hub.
